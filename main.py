@@ -17,16 +17,27 @@ LINE = (
 ENTRY_PATH = "/output/entry.txt"
 
 
+def validate(text: str) -> tuple[int, int]:
+    """Check the length gate (UTF-8, 1-160 chars, not only whitespace).
+
+    Returns (char_count, word_count); exits non-zero on any failure.
+    """
+    chars = len(text)
+    words = len(text.split())
+    if not (1 <= chars <= 160):
+        print(f"length gate failed: {chars} chars", file=sys.stderr)
+        raise SystemExit(1)
+    if not text.strip():
+        print("length gate failed: entry is only whitespace", file=sys.stderr)
+        raise SystemExit(1)
+    return chars, words
+
+
 def main() -> int:
     data = LINE.encode("utf-8")
     text = data.decode("utf-8")
 
-    if not (1 <= len(text) <= 160):
-        print(f"length gate failed: {len(text)} chars", file=sys.stderr)
-        return 1
-    if not text.strip():
-        print("length gate failed: entry is only whitespace", file=sys.stderr)
-        return 1
+    chars, words = validate(text)
 
     os.makedirs(os.path.dirname(ENTRY_PATH), exist_ok=True)
     with open(ENTRY_PATH, "wb") as f:
@@ -38,8 +49,13 @@ def main() -> int:
     if back != data:
         print("read-back mismatch", file=sys.stderr)
         return 1
+    back_text = back.decode("utf-8")
+    back_chars, back_words = validate(back_text)
+    if (back_chars, back_words) != (chars, words):
+        print("read-back count mismatch", file=sys.stderr)
+        return 1
 
-    print(f"wrote {ENTRY_PATH} ({len(text)} chars, {len(text.split())} words)")
+    print(f"wrote {ENTRY_PATH} ({chars} chars, {words} words)")
     return 0
 
 
